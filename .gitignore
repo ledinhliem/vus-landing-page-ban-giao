@@ -1,0 +1,6 @@
+.env
+.env.*
+!.env.integration.example
+*.pem
+*.key
+.local/

@@ -1,0 +1,31 @@
+﻿VUS LANDING PAGE | HƯỚNG DẪN TRIỂN KHAI
+Ngày tổng hợp 02/12/2026
+Cập nhật tích hợp EC2: dùng deploy/README.md tại thư mục gốc repository cho WordPress + n8n + Odoo Community 17. Các bước WAMP bên dưới mô tả bản kiểm thử cũ khi chưa đặt biến môi trường webhook.
+
+1. Phạm vi gói mã nguồn
+Gói 04_MaNguon_WordPress.zip chứa theme VUS IELTS Landing, plugin VUS CRM Integration, ảnh banner, font và giấy phép font. Nội dung landing page nằm trong theme. Để phục hồi, dùng một bản WordPress riêng trên máy nhận. Gói không chứa WordPress core, dữ liệu biểu mẫu, bản dump database, wp-config.php hay thông tin đăng nhập.
+
+2. Chuẩn bị WordPress trên máy nhận
+- Dùng WAMP64 hoặc môi trường Apache, PHP và MySQL tương đương. Bản bàn giao đã chạy với WordPress 7.1.5 tiếng Việt, Apache 2.4.65, PHP 8.3.28 và MySQL 8.4.7.
+- Khởi động Apache và MySQL. Trên WAMP64, tạo thư mục vus-landing-page bên trong thư mục web www của WAMP. Đường dẫn thường dùng là C:\wamp64\www\vus-landing-page.
+- Tải WordPress tiếng Việt từ https://vi.wordpress.org/download/ và giải nén các tệp WordPress vào thư mục vừa tạo. Tệp index.php của WordPress phải nằm ngay trong vus-landing-page.
+- Tạo database riêng có bộ ký tự utf8mb4. Có thể dùng tên vus_landing_page nếu chưa tồn tại. Dùng tài khoản MySQL của máy nhận chỉ có quyền trên database này.
+- Mở http://localhost/vus-landing-page/ để cài WordPress, nhập thông tin database vừa tạo, đặt tên website VUS Landing Page và tạo tài khoản quản trị riêng trên máy nhận. Với bản WordPress riêng đã cài sẵn, bỏ qua bước cài lại và kiểm tra ngôn ngữ trang web là Tiếng Việt.
+
+3. Cài theme và plugin của dự án
+- Giải nén 04_MaNguon_WordPress.zip vào thư mục tạm. Chép hai thư mục sau vào vị trí tương ứng của bản WordPress trên máy nhận:
+  wp-content/themes/vus-ielts-landing
+  wp-content/plugins/vus-crm-integration
+- Vào http://localhost/vus-landing-page/wp-admin/. Trong Plugin > Plugin đã cài đặt, kích hoạt VUS CRM Integration trước. Plugin tự tạo các bảng WordPress dùng cho form kiểm thử.
+- Trong Giao diện > Giao diện, kích hoạt VUS IELTS Landing. Mở lại trang chủ bằng cửa sổ ẩn danh để kiểm tra phiên bản dành cho khách.
+
+4. Xác minh sau khi khôi phục
+- Trang chủ: http://localhost/vus-landing-page/
+- Quản trị: http://localhost/vus-landing-page/wp-admin/
+- Biểu mẫu: http://localhost/vus-landing-page/#lien-he
+- Nhấn Liên hệ ngay để xác nhận trang cuộn đúng. Nhấn nút tư vấn dưới một thẻ IELTS để xác nhận chọn sẵn đúng cấp độ.
+- Gửi một lần bằng dữ liệu giả lập. WordPress phải hiển thị thông báo đã tiếp nhận và kiểm tra dữ liệu ở chế độ kiểm thử.
+- Nếu máy nhận dùng cổng khác hoặc đặt tên thư mục khác, dùng địa chỉ thực tế của bản WordPress đó thay cho các URL mẫu ở trên.
+
+5. Phạm vi demo và chia sẻ
+Các URL localhost dùng được trên máy đang chạy bản WordPress tương ứng. Leader có thể nhận gói ZIP để phục hồi trên máy riêng. Tích hợp Odoo CRM đang tạm hoãn theo yêu cầu leader. Biểu mẫu chỉ kiểm thử ở WordPress, không gửi dữ liệu hoặc tạo Lead bên Odoo.

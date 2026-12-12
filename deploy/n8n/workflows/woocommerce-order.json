@@ -1,0 +1,102 @@
+{
+  "name": "VUS - WooCommerce to Odoo 17 Sales Order",
+  "nodes": [
+    {
+      "id": "woo-order",
+      "name": "Woo Order",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vus-woo-order",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "vus-woo-order",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "VUS Woo Webhook"
+        }
+      }
+    },
+    {
+      "id": "create-sales-order",
+      "name": "Create Sales Order",
+      "type": "CUSTOM.vusOdoo",
+      "typeVersion": 1,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "operation": "createOrder",
+        "payload": "={{ $json.body }}",
+        "pricelistId": 1,
+        "confirmOrder": true
+      },
+      "credentials": {
+        "odooApi": {
+          "id": "",
+          "name": "Odoo 17 Integration"
+        }
+      }
+    },
+    {
+      "id": "respond",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Woo Order": {
+      "main": [
+        [
+          {
+            "node": "Create Sales Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Sales Order": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {},
+  "tags": []
+}

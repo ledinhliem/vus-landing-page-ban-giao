@@ -1,0 +1,100 @@
+{
+  "name": "VUS - WordPress to Odoo 17 Lead",
+  "nodes": [
+    {
+      "id": "wordpress-lead",
+      "name": "WordPress Lead",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vus-lead",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "vus-lead",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "VUS WordPress Webhook"
+        }
+      }
+    },
+    {
+      "id": "create-lead",
+      "name": "Create Lead",
+      "type": "CUSTOM.vusOdoo",
+      "typeVersion": 1,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "operation": "createLead",
+        "payload": "={{ $json.body ?? $json }}"
+      },
+      "credentials": {
+        "odooApi": {
+          "id": "",
+          "name": "Odoo 17 Integration"
+        }
+      }
+    },
+    {
+      "id": "respond",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    }
+  ],
+  "connections": {
+    "WordPress Lead": {
+      "main": [
+        [
+          {
+            "node": "Create Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Lead": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {},
+  "tags": []
+}

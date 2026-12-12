@@ -1,0 +1,112 @@
+name: vus-integration
+
+services:
+  wordpress-db:
+    image: ${MARIADB_IMAGE:-mariadb:11.4}
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: ${WP_DB_PASSWORD:?Set WP_DB_PASSWORD in .env.integration}
+      MARIADB_ROOT_PASSWORD: ${WP_DB_ROOT_PASSWORD:?Set WP_DB_ROOT_PASSWORD}
+    volumes:
+      - wordpress-db:/var/lib/mysql
+    networks:
+      - wordpress-db
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  wordpress:
+    image: ${WORDPRESS_IMAGE:-wordpress:php8.3-apache}
+    restart: unless-stopped
+    depends_on:
+      wordpress-db:
+        condition: service_healthy
+    ports:
+      - '${WP_BIND_IP:-0.0.0.0}:${WP_PORT:-8080}:80'
+    environment:
+      WORDPRESS_DB_HOST: wordpress-db:3306
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: ${WP_DB_PASSWORD:?Set WP_DB_PASSWORD}
+      VUS_PUBLIC_URL: ${WP_PUBLIC_URL:?Set WP_PUBLIC_URL, for example http://EC2_IP:8080}
+      VUS_N8N_WEBHOOK_URL: http://n8n:5678/webhook/vus-lead
+      VUS_N8N_WEBHOOK_SECRET: ${VUS_WEBHOOK_SECRET:?Set VUS_WEBHOOK_SECRET}
+      VUS_WOO_WEBHOOK_SECRET: ${VUS_WOO_WEBHOOK_SECRET:?Set VUS_WOO_WEBHOOK_SECRET}
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_HOME', getenv('VUS_PUBLIC_URL'));
+        define('WP_SITEURL', getenv('VUS_PUBLIC_URL'));
+        define('DISALLOW_FILE_EDIT', true);
+    volumes:
+      - wordpress-data:/var/www/html
+      - ./VUS_LandingPage_BanGiao/04_MaNguon_WordPress/wp-content/themes/vus-ielts-landing:/var/www/html/wp-content/themes/vus-ielts-landing:ro
+      - ./VUS_LandingPage_BanGiao/04_MaNguon_WordPress/wp-content/plugins/vus-crm-integration:/var/www/html/wp-content/plugins/vus-crm-integration:ro
+    networks:
+      - wordpress-db
+      - sharenetwork
+    healthcheck:
+      test: [CMD, php, -r, "exit(@fsockopen('127.0.0.1',80) ? 0 : 1);"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    logging: *logging
+
+  n8n:
+    image: ${N8N_IMAGE:-docker.n8n.io/n8nio/n8n:3.5.6}
+    restart: unless-stopped
+    ports:
+      - '${N8N_BIND_IP:-127.0.0.1}:${N8N_PORT:-5678}:5678'
+    environment:
+      N8N_HOST: ${N8N_HOST:-localhost}
+      N8N_PORT: '5678'
+      N8N_PROTOCOL: http
+      N8N_EDITOR_BASE_URL: ${N8N_EDITOR_BASE_URL:-http://localhost:5678/}
+      N8N_WEBHOOK_URL: http://n8n:5678/
+      N8N_SECURE_COOKIE: 'false'
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY}
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: 'true'
+      N8N_CUSTOM_EXTENSIONS: /opt/vus-n8n
+      N8N_CONCURRENCY_PRODUCTION_LIMIT: '1'
+      N8N_DIAGNOSTICS_ENABLED: 'false'
+      N8N_PERSONALIZATION_ENABLED: 'false'
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_SAVE_ON_ERROR: none
+      EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS: 'false'
+      EXECUTIONS_DATA_PRUNE: 'true'
+      EXECUTIONS_DATA_MAX_AGE: '168'
+      TZ: Asia/Ho_Chi_Minh
+      GENERIC_TIMEZONE: Asia/Ho_Chi_Minh
+    volumes:
+      - n8n-data:/home/node/.n8n
+      - ./deploy/n8n/custom:/opt/vus-n8n:ro
+      - ./deploy/n8n/workflows:/opt/vus-workflows:ro
+    networks:
+      - sharenetwork
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:5678/healthz/readiness').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    logging: *logging
+
+volumes:
+  wordpress-db:
+  wordpress-data:
+  n8n-data:
+
+networks:
+  wordpress-db:
+    internal: true
+  sharenetwork:
+    external: true
+    name: sharenetwork
